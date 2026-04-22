@@ -1,0 +1,17 @@
+{
+  "name": "proymedicina-backend",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "gateway",
+    "services/*",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w gateway\" \"npm run dev -w usuarios-service\" \"npm run dev -w ambientes-service\" \"npm run dev -w eventos-service\"",
+    "start": "concurrently \"npm run start -w gateway\" \"npm run start -w usuarios-service\" \"npm run start -w ambientes-service\" \"npm run start -w eventos-service\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}
