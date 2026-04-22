@@ -1,0 +1,21 @@
+.summary-item {
+  border-radius: 16px;
+  padding: 0.42rem 0.72rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-height: 54px;
+  border: 2px solid rgba(45, 108, 223, 0.6);
+  background: linear-gradient(145deg, rgba(45, 108, 223, 0.14), rgba(45, 108, 223, 0.24));
+}
+
+.summary-item small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.summary-item strong {
+  font-size: 1.35rem;
+  line-height: 1.25;
+  color: #15408f;
+}

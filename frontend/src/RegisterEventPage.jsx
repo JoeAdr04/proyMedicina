@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { listAmbientes } from './services/ambientesService';
 import { createEvento } from './services/eventosService';
 import { parseAmbienteIdsFromQuery, parseAmbienteIdsFromStorage } from './utils/ambienteSelection';
 
 function RegisterEventPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const ambienteIds = useMemo(() => {
-    const fromQuery = parseAmbienteIdsFromQuery(window.location.search);
+    const fromQuery = parseAmbienteIdsFromQuery(location.search);
     if (fromQuery.length) {
       return fromQuery;
     }
 
     return parseAmbienteIdsFromStorage();
-  }, []);
+  }, [location.search]);
   const [ambientesData, setAmbientesData] = useState([]);
 
   const [formValues, setFormValues] = useState({
@@ -112,7 +116,7 @@ function RegisterEventPage() {
   }
 
   function goBackToAmbientes() {
-    window.location.href = '/gestion-eventos';
+    navigate('/gestion-eventos');
   }
 
   return (

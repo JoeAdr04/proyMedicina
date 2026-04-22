@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { listAmbientes } from './services/ambientesService';
 import { createMateria } from './services/eventosService';
 
 const WEEK_DAYS = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
 
 function RegisterMateriaPage() {
+  const navigate = useNavigate();
   const [ambientes, setAmbientes] = useState([]);
   const [loadingAmbientes, setLoadingAmbientes] = useState(true);
   const [formValues, setFormValues] = useState({
@@ -134,11 +136,11 @@ function RegisterMateriaPage() {
   }
 
   function goHome() {
-    window.location.href = '/';
+    navigate('/');
   }
 
   function goToGestion() {
-    window.location.href = '/';
+    navigate('/');
   }
 
   return (

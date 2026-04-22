@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { listEventos } from './services/eventosService';
 
 function formatDate(value) {
@@ -40,6 +41,7 @@ function formatVenues(event) {
 }
 
 function EventsListPage() {
+  const navigate = useNavigate();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -77,7 +79,7 @@ function EventsListPage() {
   const totalEvents = useMemo(() => events.length, [events]);
 
   function goBack() {
-    window.location.href = '/gestion-eventos';
+    navigate('/gestion-eventos');
   }
 
   return (

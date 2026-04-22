@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import InlineWeekSummary from './InlineWeekSummary';
+import './styles/eventManagement.css';
+import FilterDropdown from './components/FilterDropdown';
+import MetricCard from './components/MetricCard';
+import ModalShell from './components/ModalShell';
 import { getHorarioSemanal, listAmbientes } from './services/ambientesService';
+import { listActivosByAmbiente } from './services/activosService';
 import {
   getDayBucketForDate,
   hasTimeOverlap,
@@ -33,61 +39,8 @@ function getCapacity(value) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function FilterDropdown({ label, value, options, onChange }) {
-  const [isOpen, setIsOpen] = useState(false);
-
-  function handleOptionSelect(option) {
-    onChange(option);
-    setIsOpen(false);
-  }
-
-  function handleKeyDown(event) {
-    if (event.key === 'Escape') {
-      setIsOpen(false);
-    }
-  }
-
-  return (
-    <div
-      className="control-group dropdown-group"
-      onMouseEnter={() => setIsOpen(true)}
-      onMouseLeave={() => setIsOpen(false)}
-      onKeyDown={handleKeyDown}
-    >
-      <button
-        type="button"
-        className="dropdown-trigger"
-        onClick={() => setIsOpen((prev) => !prev)}
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-      >
-        <small>{label}</small>
-        <strong>{value}</strong>
-        <span className={`dropdown-chevron ${isOpen ? 'open' : ''}`} aria-hidden="true">
-          ▾
-        </span>
-      </button>
-
-      {isOpen && (
-        <ul className="dropdown-menu" role="listbox" aria-label={label}>
-          {options.map((option) => (
-            <li key={option}>
-              <button
-                type="button"
-                className={`dropdown-option ${option === value ? 'active' : ''}`}
-                onClick={() => handleOptionSelect(option)}
-              >
-                {option}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 function EventManagementPage() {
+  const navigate = useNavigate();
   const [ambientes, setAmbientes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -103,6 +56,9 @@ function EventManagementPage() {
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityError, setAvailabilityError] = useState('');
   const [availabilityDialogOpen, setAvailabilityDialogOpen] = useState(false);
+  const [inlineActivos, setInlineActivos] = useState([]);
+  const [inlineActivosLoading, setInlineActivosLoading] = useState(false);
+  const [inlineActivosError, setInlineActivosError] = useState('');
   const scheduleCacheRef = useRef(new Map());
   const availabilityRequestRef = useRef(0);
 
@@ -152,6 +108,46 @@ function EventManagementPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadInlineActivos() {
+      if (!inlineScheduleAmbienteId) {
+        if (active) {
+          setInlineActivos([]);
+          setInlineActivosError('');
+          setInlineActivosLoading(false);
+        }
+        return;
+      }
+
+      try {
+        setInlineActivosLoading(true);
+        setInlineActivosError('');
+        const payload = await listActivosByAmbiente(inlineScheduleAmbienteId);
+
+        if (active) {
+          setInlineActivos(payload);
+        }
+      } catch (requestError) {
+        if (active) {
+          setInlineActivos([]);
+          setInlineActivosError(requestError.message || 'No se pudieron cargar los activos del ambiente.');
+        }
+      } finally {
+        if (active) {
+          setInlineActivosLoading(false);
+        }
+      }
+    }
+
+    loadInlineActivos();
+
+    return () => {
+      active = false;
+    };
+  }, [inlineScheduleAmbienteId]);
 
   const normalizedAmbientes = useMemo(() => {
     const areaRankMap = new Map(PREFERRED_AREA_ORDER.map((areaName, index) => [areaName, index]));
@@ -266,11 +262,11 @@ function EventManagementPage() {
     const params = new URLSearchParams();
     if (selectedAmbienteIds.length) {
       params.set('ambientes', selectedAmbienteIds.join(','));
-      window.location.href = `/registrar-evento?${params.toString()}`;
+      navigate(`/registrar-evento?${params.toString()}`);
       return;
     }
 
-    window.location.href = '/registrar-evento';
+    navigate('/registrar-evento');
   }
 
   function goToHorarioSemanal(ambienteId) {
@@ -278,7 +274,7 @@ function EventManagementPage() {
       ambiente: String(ambienteId)
     });
 
-    window.location.href = `/horario-semanal?${params.toString()}`;
+    navigate(`/horario-semanal?${params.toString()}`);
   }
 
   function scrollToInlineSchedule() {
@@ -296,15 +292,15 @@ function EventManagementPage() {
   }
 
   function goToEventosLista() {
-    window.location.href = '/eventos';
+    navigate('/eventos');
   }
 
   function goToRegistrarMateria() {
-    window.location.href = '/registrar-materia';
+    navigate('/registrar-materia');
   }
 
   function goHome() {
-    window.location.href = '/';
+    navigate('/');
   }
 
   function openAvailabilityDialog() {
@@ -448,10 +444,7 @@ function EventManagementPage() {
           </div>
 
           <div className="hero-actions-panel">
-            <div className="summary-item hero-selection-summary">
-              <small>Ambientes seleccionados</small>
-              <strong>{selectedAmbienteIds.length}</strong>
-            </div>
+            <MetricCard className="hero-selection-summary" label="Ambientes seleccionados" value={selectedAmbienteIds.length} />
 
             <button type="button" className="action-btn action-exit" onClick={goHome}>
               <span>Salir</span>
@@ -461,10 +454,7 @@ function EventManagementPage() {
         </section>
 
         <section className="controls-card" id="lista-filtros-section">
-          <div className="summary-item">
-            <small>Capacidad total</small>
-            <strong>{capacitySummary.total}</strong>
-          </div>
+          <MetricCard label="Capacidad total" value={capacitySummary.total} />
 
           <FilterDropdown
             label="Area"
@@ -487,7 +477,7 @@ function EventManagementPage() {
             options={typeOptions}
             onChange={setSelectedType}
           />
-
+          
           <button type="button" className="control-group calendar-filter-trigger" onClick={openAvailabilityDialog}>
             <small>Disponibilidad</small>
             <strong>{availabilityFilter ? 'Rango activo' : 'Seleccionar Fechas'}</strong>
@@ -570,10 +560,7 @@ function EventManagementPage() {
 
           <div className="selection-spacer" aria-hidden="true" />
 
-          <div className="selection-counter action-card">
-            <small>Ambientes seleccionados</small>
-            <strong>{selectedAmbienteIds.length}</strong>
-          </div>
+          <MetricCard className="selection-counter action-card" label="Ambientes seleccionados" value={selectedAmbienteIds.length} />
 
           <button
             type="button"
@@ -611,94 +598,101 @@ function EventManagementPage() {
             </div>
 
             <InlineWeekSummary ambienteId={inlineScheduleAmbienteId} />
+
+            <div className="inline-assets-summary">
+              <h3>Activos que contiene</h3>
+
+              {inlineActivosLoading && <p className="inline-week-empty">Cargando activos...</p>}
+
+              {!inlineActivosLoading && inlineActivosError && (
+                <p className="inline-week-empty inline-assets-error">{inlineActivosError}</p>
+              )}
+
+              {!inlineActivosLoading && !inlineActivosError && !inlineActivos.length && (
+                <p className="inline-week-empty">Sin activos registrados.</p>
+              )}
+
+              {!inlineActivosLoading && !inlineActivosError && inlineActivos.length > 0 && (
+                <ul className="inline-assets-list">
+                  {inlineActivos.map((activo) => (
+                    <li key={activo.id}>
+                      <strong>{activo.tipo || 'Sin tipo'}</strong>
+                      <span>{activo.nombre || 'Sin nombre'}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </section>
         )}
 
-        {availabilityDialogOpen && (
-          <div className="availability-modal-backdrop" role="presentation" onClick={closeAvailabilityDialog}>
-            <div
-              className="availability-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="availability-modal-title"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="availability-modal-head">
-                <div>
-                  <span className="eyebrow">Disponibilidad</span>
-                  <h2 id="availability-modal-title">Calendario y rango horario</h2>
-                </div>
+        <ModalShell
+          open={availabilityDialogOpen}
+          titleId="availability-modal-title"
+          eyebrow="Disponibilidad"
+          title="Calendario y rango horario"
+          copy="Selecciona una fecha y un horario para ocultar los ambientes ocupados en ese rango."
+          onClose={closeAvailabilityDialog}
+        >
+          <div className="availability-form availability-modal-form">
+            <label>
+              Fecha
+              <input
+                type="date"
+                value={availabilityDate}
+                onChange={(event) => setAvailabilityDate(event.target.value)}
+              />
+            </label>
 
-                <button type="button" className="availability-modal-close" onClick={closeAvailabilityDialog}>
-                  Cerrar
-                </button>
+            <label>
+              Hora inicio
+              <input
+                type="time"
+                value={availabilityStartTime}
+                onChange={(event) => setAvailabilityStartTime(event.target.value)}
+              />
+            </label>
+
+            <label>
+              Hora fin
+              <input
+                type="time"
+                value={availabilityEndTime}
+                onChange={(event) => setAvailabilityEndTime(event.target.value)}
+              />
+            </label>
+
+            {availabilityError && <div className="state-box error availability-feedback">{availabilityError}</div>}
+
+            {availabilityLoading && <div className="state-box availability-feedback">Revisando disponibilidad...</div>}
+
+            {availabilityFilter && !availabilityLoading && !availabilityError && (
+              <div className="availability-summary">
+                <strong>
+                  {visibleAmbientes.length} libres / {normalizedAmbientes.length} evaluados
+                </strong>
+                <span>
+                  {availabilityFilter.date} de {String(Math.floor(availabilityFilter.startMinutes / 60)).padStart(2, '0')}:{' '}
+                  {String(availabilityFilter.startMinutes % 60).padStart(2, '0')} a{' '}
+                  {String(Math.floor(availabilityFilter.endMinutes / 60)).padStart(2, '0')}:
+                  {String(availabilityFilter.endMinutes % 60).padStart(2, '0')}
+                </span>
               </div>
+            )}
 
-              <p className="availability-modal-copy">
-                Selecciona una fecha y un horario para ocultar los ambientes ocupados en ese rango.
-              </p>
+            <div className="availability-actions">
+              <button type="button" className="action-btn action-register" onClick={applyAvailabilityFilter}>
+                <span>Ver disponibles</span>
+                <small>Oculta los ocupados</small>
+              </button>
 
-              <div className="availability-form availability-modal-form">
-                <label>
-                  Fecha
-                  <input
-                    type="date"
-                    value={availabilityDate}
-                    onChange={(event) => setAvailabilityDate(event.target.value)}
-                  />
-                </label>
-
-                <label>
-                  Hora inicio
-                  <input
-                    type="time"
-                    value={availabilityStartTime}
-                    onChange={(event) => setAvailabilityStartTime(event.target.value)}
-                  />
-                </label>
-
-                <label>
-                  Hora fin
-                  <input
-                    type="time"
-                    value={availabilityEndTime}
-                    onChange={(event) => setAvailabilityEndTime(event.target.value)}
-                  />
-                </label>
-
-                {availabilityError && <div className="state-box error availability-feedback">{availabilityError}</div>}
-
-                {availabilityLoading && <div className="state-box availability-feedback">Revisando disponibilidad...</div>}
-
-                {availabilityFilter && !availabilityLoading && !availabilityError && (
-                  <div className="availability-summary">
-                    <strong>
-                      {visibleAmbientes.length} libres / {normalizedAmbientes.length} evaluados
-                    </strong>
-                    <span>
-                      {availabilityFilter.date} de {String(Math.floor(availabilityFilter.startMinutes / 60)).padStart(2, '0')}:{' '}
-                      {String(availabilityFilter.startMinutes % 60).padStart(2, '0')} a{' '}
-                      {String(Math.floor(availabilityFilter.endMinutes / 60)).padStart(2, '0')}:
-                      {String(availabilityFilter.endMinutes % 60).padStart(2, '0')}
-                    </span>
-                  </div>
-                )}
-
-                <div className="availability-actions">
-                  <button type="button" className="action-btn action-register" onClick={applyAvailabilityFilter}>
-                    <span>Ver disponibles</span>
-                    <small>Oculta los ocupados</small>
-                  </button>
-
-                  <button type="button" className="action-btn action-clear" onClick={clearAvailabilityFilter}>
-                    <span>Limpiar filtro</span>
-                    <small>Volver a la lista completa</small>
-                  </button>
-                </div>
-              </div>
+              <button type="button" className="action-btn action-clear" onClick={clearAvailabilityFilter}>
+                <span>Limpiar filtro</span>
+                <small>Volver a la lista completa</small>
+              </button>
             </div>
           </div>
-        )}
+        </ModalShell>
       </main>
     </div>
   );

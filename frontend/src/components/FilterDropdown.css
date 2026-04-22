@@ -1,0 +1,104 @@
+.control-group {
+  border-radius: 16px;
+  padding: 0.42rem 0.72rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-height: 54px;
+  border: 1px solid rgba(30, 41, 59, 0.1);
+  background: rgba(248, 251, 255, 0.78);
+  position: relative;
+  overflow: visible;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.control-group label {
+  display: block;
+  margin-bottom: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.control-group:hover,
+.control-group:focus-within {
+  border-width: 2px;
+  border-color: rgba(45, 108, 223, 0.7);
+  background: #ffffff;
+  box-shadow: 0 10px 22px rgba(45, 108, 223, 0.18);
+}
+
+.dropdown-trigger {
+  width: 100%;
+  min-height: 54px;
+  border: 0;
+  border-radius: 16px;
+  padding: 0.28rem 0.62rem;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  row-gap: 0.25rem;
+  column-gap: 0.5rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.dropdown-trigger small {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.dropdown-trigger strong {
+  grid-column: 1;
+  grid-row: 2;
+  font-size: 0.94rem;
+  line-height: 1.2;
+}
+
+.dropdown-chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--muted);
+  font-size: 0.95rem;
+  transition: color 140ms ease, transform 140ms ease;
+}
+
+.dropdown-chevron.open {
+  color: #1f4a9a;
+  transform: scale(1.12);
+}
+
+.dropdown-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: #ffffff;
+  border: 2px solid rgba(45, 108, 223, 0.6);
+  border-radius: 12px;
+  box-shadow: 0 14px 24px rgba(15, 23, 42, 0.18);
+  z-index: 100;
+}
+
+.dropdown-option {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.dropdown-option:hover,
+.dropdown-option.active {
+  background: rgba(45, 108, 223, 0.12);
+}

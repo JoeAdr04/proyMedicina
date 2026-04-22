@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getHorarioSemanal } from './services/ambientesService';
 import {
   parseEnvironmentId,
@@ -114,7 +115,9 @@ function formatTimeRange(startMinutes, endMinutes) {
 }
 
 function WeeklySchedulePage() {
-  const ambienteId = useMemo(() => parseEnvironmentId(window.location.search), []);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const ambienteId = useMemo(() => parseEnvironmentId(location.search), [location.search]);
   const [schedule, setSchedule] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -196,7 +199,7 @@ function WeeklySchedulePage() {
   }, [schedule]);
 
   function goBack() {
-    window.location.href = '/gestion-eventos';
+    navigate('/gestion-eventos');
   }
 
   return (

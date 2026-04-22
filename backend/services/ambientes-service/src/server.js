@@ -87,6 +87,43 @@ function parseTimeToMinutes(timeValue) {
   return hours * 60 + minutes;
 }
 
+function isNonEmptyString(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function parseBooleanInput(value, fallback = true) {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+
+  if (typeof value === 'number') {
+    if (value === 1) {
+      return true;
+    }
+
+    if (value === 0) {
+      return false;
+    }
+  }
+
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') {
+      return true;
+    }
+
+    if (normalized === 'false' || normalized === '0') {
+      return false;
+    }
+  }
+
+  return fallback;
+}
+
 function buildDayBuckets(startDate) {
   return WEEKDAY_LABELS.map((label, index) => {
     const date = new Date(startDate);
@@ -116,6 +153,102 @@ app.get('/ambientes', async (_req, res) => {
   const query = 'SELECT id, nombre, capacidad, area, tipo FROM public.ambiente ORDER BY id DESC LIMIT 100';
   const { rows } = await pool.query(query);
   res.json(rows);
+});
+
+app.get('/activos', async (_req, res) => {
+  try {
+    const query = `
+      SELECT
+        ac.id,
+        ac.nombre,
+        ac.descripcion,
+        ac.tipo,
+        ac.estado,
+        ac.id_ambiente,
+        am.nombre AS ambiente_nombre,
+        am.area AS ambiente_area
+      FROM public.activo ac
+      LEFT JOIN public.ambiente am ON am.id = ac.id_ambiente
+      ORDER BY ac.id DESC
+      LIMIT 300
+    `;
+
+    const { rows } = await pool.query(query);
+    return res.json(rows);
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+});
+
+app.get('/ambientes/:id/activos', async (req, res) => {
+  const ambienteId = Number(req.params.id);
+
+  if (!Number.isInteger(ambienteId) || ambienteId <= 0) {
+    return res.status(400).json({ ok: false, error: 'El ambiente no es valido.' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `
+        SELECT id, nombre, tipo, estado
+        FROM public.activo
+        WHERE id_ambiente = $1
+        ORDER BY tipo ASC, nombre ASC
+      `,
+      [ambienteId]
+    );
+
+    return res.json(rows);
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+});
+
+app.post('/activos', async (req, res) => {
+  const { nombre, descripcion, tipo, id_ambiente: idAmbienteRaw, estado: estadoRaw } = req.body || {};
+  const idAmbiente = Number(idAmbienteRaw);
+
+  if (!isNonEmptyString(nombre)) {
+    return res.status(400).json({ ok: false, error: 'El nombre del activo es obligatorio.' });
+  }
+
+  if (!isNonEmptyString(descripcion)) {
+    return res.status(400).json({ ok: false, error: 'La descripcion del activo es obligatoria.' });
+  }
+
+  if (!isNonEmptyString(tipo)) {
+    return res.status(400).json({ ok: false, error: 'El tipo del activo es obligatorio.' });
+  }
+
+  if (!Number.isInteger(idAmbiente) || idAmbiente <= 0) {
+    return res.status(400).json({ ok: false, error: 'Debes seleccionar un ambiente valido.' });
+  }
+
+  const estado = parseBooleanInput(estadoRaw, true);
+
+  try {
+    const ambienteExists = await pool.query('SELECT id FROM public.ambiente WHERE id = $1', [idAmbiente]);
+    if (!ambienteExists.rowCount) {
+      return res.status(404).json({ ok: false, error: 'No se encontro el ambiente seleccionado.' });
+    }
+
+    const result = await pool.query(
+      `
+        INSERT INTO public.activo (nombre, descripcion, tipo, estado, id_ambiente)
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING id, nombre, descripcion, tipo, estado, id_ambiente
+      `,
+      [nombre.trim(), descripcion.trim(), tipo.trim(), estado, idAmbiente]
+    );
+
+    return res.status(201).json({
+      ok: true,
+      message: 'Activo registrado con exito.',
+      activo: result.rows[0]
+    });
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: error.message });
+  }
 });
 
 app.get('/ambientes/:id/horario-semanal', async (req, res) => {
