@@ -1,0 +1,104 @@
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-proyuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-proypass}
+      POSTGRES_DB: ${POSTGRES_DB:-proymedicina}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./backend/database/docker-init-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/database/docker-seed-core.sql:/docker-entrypoint-initdb.d/02-core-seed.sql:ro
+      - ./backend/database/seeds_test_data.sql:/docker-entrypoint-initdb.d/03-test-data.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-proyuser}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  usuarios:
+    build:
+      context: ./backend
+      dockerfile: services/usuarios-service/Dockerfile
+    env_file: .env
+    environment:
+      - USUARIOS_SERVICE_PORT=3001
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=${POSTGRES_USER}
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - DB_NAME=${POSTGRES_DB}
+    expose:
+      - "3001"
+    depends_on:
+      - db
+
+  ambientes:
+    build:
+      context: ./backend
+      dockerfile: services/ambientes-service/Dockerfile
+    env_file: .env
+    environment:
+      - AMBIENTES_SERVICE_PORT=3002
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=${POSTGRES_USER}
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - DB_NAME=${POSTGRES_DB}
+    expose:
+      - "3002"
+    depends_on:
+      - db
+
+  eventos:
+    build:
+      context: ./backend
+      dockerfile: services/eventos-service/Dockerfile
+    env_file: .env
+    environment:
+      - EVENTOS_SERVICE_PORT=3003
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=${POSTGRES_USER}
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - DB_NAME=${POSTGRES_DB}
+    expose:
+      - "3003"
+    depends_on:
+      - db
+
+  gateway:
+    build:
+      context: ./backend
+      dockerfile: gateway/Dockerfile
+    env_file: .env
+    environment:
+      - GATEWAY_PORT=3000
+      - USUARIOS_SERVICE_HOST=usuarios
+      - USUARIOS_SERVICE_PORT=3001
+      - AMBIENTES_SERVICE_HOST=ambientes
+      - AMBIENTES_SERVICE_PORT=3002
+      - EVENTOS_SERVICE_HOST=eventos
+      - EVENTOS_SERVICE_PORT=3003
+    expose:
+      - "3000"
+    depends_on:
+      - usuarios
+      - ambientes
+      - eventos
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - gateway
+
+volumes:
+  db_data:
+    name: proymedicina_db_data

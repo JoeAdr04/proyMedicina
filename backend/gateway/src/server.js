@@ -7,9 +7,13 @@ dotenv.config({ path: require('path').resolve(__dirname, '../../.env') });
 const app = express();
 const port = Number(process.env.GATEWAY_PORT || 3000);
 
-const usuariosTarget = `http://localhost:${process.env.USUARIOS_SERVICE_PORT || 3001}`;
-const ambientesTarget = `http://localhost:${process.env.AMBIENTES_SERVICE_PORT || 3002}`;
-const eventosTarget = `http://localhost:${process.env.EVENTOS_SERVICE_PORT || 3003}`;
+const usuariosHost = process.env.USUARIOS_SERVICE_HOST || 'localhost';
+const ambientesHost = process.env.AMBIENTES_SERVICE_HOST || 'localhost';
+const eventosHost = process.env.EVENTOS_SERVICE_HOST || 'localhost';
+
+const usuariosTarget = `http://${usuariosHost}:${process.env.USUARIOS_SERVICE_PORT || 3001}`;
+const ambientesTarget = `http://${ambientesHost}:${process.env.AMBIENTES_SERVICE_PORT || 3002}`;
+const eventosTarget = `http://${eventosHost}:${process.env.EVENTOS_SERVICE_PORT || 3003}`;
 
 app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'gateway' });
