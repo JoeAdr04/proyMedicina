@@ -3,6 +3,31 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { listAmbientes } from './services/ambientesService';
 import { createEvento } from './services/eventosService';
 import { parseAmbienteIdsFromQuery, parseAmbienteIdsFromStorage } from './utils/ambienteSelection';
+import { getDefaultEndTimeFromStart, isTimeRangeValid, parseDateKey, parseTimeToMinutes } from './utils/dateTime';
+
+function getInitialFormValues(search) {
+  const params = new URLSearchParams(search);
+  const dateCandidate = parseDateKey(params.get('dia'));
+  const startCandidate = params.get('hora_inicio') || '';
+  const endCandidate = params.get('hora_fin') || '';
+  const startMinutes = parseTimeToMinutes(startCandidate);
+  const endMinutes = parseTimeToMinutes(endCandidate);
+
+  const safeStart = Number.isInteger(startMinutes) ? startCandidate : '';
+  const safeEnd = isTimeRangeValid(startMinutes, endMinutes)
+    ? endCandidate
+    : safeStart
+      ? getDefaultEndTimeFromStart(safeStart)
+      : '';
+
+  return {
+    nombre: '',
+    docente: '',
+    dia: dateCandidate || '',
+    hora_inicio: safeStart,
+    hora_fin: safeEnd
+  };
+}
 
 function RegisterEventPage() {
   const navigate = useNavigate();
@@ -18,13 +43,7 @@ function RegisterEventPage() {
   }, [location.search]);
   const [ambientesData, setAmbientesData] = useState([]);
 
-  const [formValues, setFormValues] = useState({
-    nombre: '',
-    docente: '',
-    dia: '',
-    hora_inicio: '',
-    hora_fin: ''
-  });
+  const [formValues, setFormValues] = useState(() => getInitialFormValues(location.search));
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState({ status: 'idle', message: '', data: null });
 
@@ -80,6 +99,14 @@ function RegisterEventPage() {
 
   function updateField(field, value) {
     setFormValues((current) => ({ ...current, [field]: value }));
+  }
+
+  function handleHoraInicioChange(value) {
+    setFormValues((current) => ({
+      ...current,
+      hora_inicio: value,
+      hora_fin: value ? getDefaultEndTimeFromStart(value) : ''
+    }));
   }
 
   async function handleSubmit(event) {
@@ -194,7 +221,7 @@ function RegisterEventPage() {
                 <input
                   type="time"
                   value={formValues.hora_inicio}
-                  onChange={(e) => updateField('hora_inicio', e.target.value)}
+                  onChange={(e) => handleHoraInicioChange(e.target.value)}
                 />
               </label>
 

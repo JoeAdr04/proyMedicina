@@ -8,6 +8,7 @@ import ModalShell from './components/ModalShell';
 import { getHorarioSemanal, listAmbientes } from './services/ambientesService';
 import { listActivosByAmbiente } from './services/activosService';
 import {
+  getDefaultEndTimeFromStart,
   getDayBucketForDate,
   hasTimeOverlap,
   isTimeRangeValid,
@@ -260,13 +261,22 @@ function EventManagementPage() {
 
   function goToRegistrarEvento() {
     const params = new URLSearchParams();
+    const dateKey = parseDateKey(availabilityDate);
+    const startMinutes = parseTimeToMinutes(availabilityStartTime);
+    const endMinutes = parseTimeToMinutes(availabilityEndTime);
+
     if (selectedAmbienteIds.length) {
       params.set('ambientes', selectedAmbienteIds.join(','));
-      navigate(`/registrar-evento?${params.toString()}`);
-      return;
     }
 
-    navigate('/registrar-evento');
+    if (dateKey && isTimeRangeValid(startMinutes, endMinutes)) {
+      params.set('dia', dateKey);
+      params.set('hora_inicio', availabilityStartTime);
+      params.set('hora_fin', availabilityEndTime);
+    }
+
+    const query = params.toString();
+    navigate(query ? `/registrar-evento?${query}` : '/registrar-evento');
   }
 
   function goToHorarioSemanal(ambienteId) {
@@ -300,11 +310,22 @@ function EventManagementPage() {
   }
 
   function goHome() {
-    navigate('/');
+    navigate('/panel');
   }
 
   function openAvailabilityDialog() {
     setAvailabilityDialogOpen(true);
+  }
+
+  function handleAvailabilityStartTimeChange(value) {
+    setAvailabilityStartTime(value);
+
+    if (!value) {
+      setAvailabilityEndTime('');
+      return;
+    }
+
+    setAvailabilityEndTime(getDefaultEndTimeFromStart(value));
   }
 
   function closeAvailabilityDialog() {
@@ -649,7 +670,7 @@ function EventManagementPage() {
               <input
                 type="time"
                 value={availabilityStartTime}
-                onChange={(event) => setAvailabilityStartTime(event.target.value)}
+                onChange={(event) => handleAvailabilityStartTimeChange(event.target.value)}
               />
             </label>
 

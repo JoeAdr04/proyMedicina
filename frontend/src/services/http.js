@@ -3,6 +3,8 @@ async function parseJsonResponse(response) {
   const rawBody = await response.text();
 
   if (!contentType.includes('application/json')) {
+    console.error(`parseJsonResponse: URL=${response.url} STATUS=${response.status} CONTENT-TYPE=${contentType}`);
+    console.error('parseJsonResponse body (non-json):', rawBody);
     return {
       ok: false,
       parseError: true,
@@ -13,6 +15,8 @@ async function parseJsonResponse(response) {
   try {
     return JSON.parse(rawBody);
   } catch {
+    console.error(`parseJsonResponse: URL=${response.url} STATUS=${response.status} CONTENT-TYPE=${contentType}`);
+    console.error('parseJsonResponse body (invalid json):', rawBody);
     return {
       ok: false,
       parseError: true,

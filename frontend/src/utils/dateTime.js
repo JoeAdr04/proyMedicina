@@ -37,6 +37,21 @@ function parseTimeToMinutes(value) {
   return hours * 60 + minutes;
 }
 
+function getDefaultEndTimeFromStart(startTime, durationMinutes = 120) {
+  const startMinutes = parseTimeToMinutes(startTime);
+
+  if (!Number.isInteger(startMinutes)) {
+    return '';
+  }
+
+  const safeDuration = Number.isFinite(durationMinutes) ? Math.max(0, Math.floor(durationMinutes)) : 120;
+  const endMinutes = Math.min(startMinutes + safeDuration, 23 * 60 + 59);
+  const hours = String(Math.floor(endMinutes / 60)).padStart(2, '0');
+  const minutes = String(endMinutes % 60).padStart(2, '0');
+
+  return `${hours}:${minutes}`;
+}
+
 function parseDateKey(value) {
   if (!value) {
     return null;
@@ -90,6 +105,7 @@ export {
   formatDateOnly,
   getReferenceDateByOffset,
   parseTimeToMinutes,
+  getDefaultEndTimeFromStart,
   parseDateKey,
   isTimeRangeValid,
   hasTimeOverlap,

@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listAmbientes } from './services/ambientesService';
 import { createMateria } from './services/eventosService';
+import { getDefaultEndTimeFromStart } from './utils/dateTime';
 
-const WEEK_DAYS = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+const WEEK_DAYS = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
+const DAY_TONES = ['blue', 'rose', 'emerald', 'amber', 'violet', 'slate'];
 
 function RegisterMateriaPage() {
   const navigate = useNavigate();
@@ -63,6 +65,14 @@ function RegisterMateriaPage() {
 
   function updateField(field, value) {
     setFormValues((current) => ({ ...current, [field]: value }));
+  }
+
+  function handleHoraInicioChange(value) {
+    setFormValues((current) => ({
+      ...current,
+      hora_inicio: value,
+      hora_fin: value ? getDefaultEndTimeFromStart(value) : ''
+    }));
   }
 
   function toggleDay(day) {
@@ -195,43 +205,53 @@ function RegisterMateriaPage() {
 
               <fieldset className="days-fieldset">
                 <legend>Dias (maximo 2)</legend>
-                <div className="days-grid">
-                  {WEEK_DAYS.map((day) => {
-                    const checked = formValues.dias.includes(day);
-                    const disableNewSelection = !checked && formValues.dias.length >= 2;
+                <div className="days-schedule-layout">
+                  <div className="days-grid">
+                    {WEEK_DAYS.map((day, index) => {
+                      const checked = formValues.dias.includes(day);
+                      const disableNewSelection = !checked && formValues.dias.length >= 2;
 
-                    return (
-                      <label key={day} className={`day-option ${checked ? 'active' : ''}`}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleDay(day)}
-                          disabled={disableNewSelection}
-                        />
-                        <span>{day}</span>
-                      </label>
-                    );
-                  })}
+                      return (
+                        <label
+                          key={day}
+                          className={`day-option day-option-${DAY_TONES[index]} ${checked ? 'active' : ''} ${disableNewSelection ? 'disabled' : ''}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleDay(day)}
+                            disabled={disableNewSelection}
+                          />
+                          <span className="day-option-chip">
+                            <span className="day-option-dot" aria-hidden="true" />
+                            <span>{day}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  <div className="schedule-time-panel">
+                    <label>
+                      Hora inicio
+                      <input
+                        type="time"
+                        value={formValues.hora_inicio}
+                        onChange={(e) => handleHoraInicioChange(e.target.value)}
+                      />
+                    </label>
+
+                    <label>
+                      Hora fin
+                      <input
+                        type="time"
+                        value={formValues.hora_fin}
+                        onChange={(e) => updateField('hora_fin', e.target.value)}
+                      />
+                    </label>
+                  </div>
                 </div>
               </fieldset>
-
-              <label>
-                Hora inicio
-                <input
-                  type="time"
-                  value={formValues.hora_inicio}
-                  onChange={(e) => updateField('hora_inicio', e.target.value)}
-                />
-              </label>
-
-              <label>
-                Hora fin
-                <input
-                  type="time"
-                  value={formValues.hora_fin}
-                  onChange={(e) => updateField('hora_fin', e.target.value)}
-                />
-              </label>
 
               <label className="full-width">
                 Ambiente

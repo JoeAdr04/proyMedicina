@@ -155,7 +155,7 @@ function RegisterActivoPage() {
   }
 
   function goHome() {
-    navigate('/');
+    navigate('/panel');
   }
 
   function goToGestion() {

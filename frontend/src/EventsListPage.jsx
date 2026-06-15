@@ -89,9 +89,7 @@ function EventsListPage() {
           <div>
             <span className="eyebrow">Eventos</span>
             <h1>Todos los eventos</h1>
-            <p className="hero-copy">
-              Lista completa de eventos ordenada por fecha, con horario y ambientes asociados.
-            </p>
+            
           </div>
 
           <div className="hero-stats">
@@ -100,20 +98,12 @@ function EventsListPage() {
               <span>eventos cargados</span>
             </div>
             <div>
-              <strong>{events[0] ? formatDate(events[0].dia) : '--'}</strong>
-              <span>primer evento</span>
             </div>
-            <div>
-              <strong>{events.at(-1) ? formatDate(events.at(-1).dia) : '--'}</strong>
-              <span>ultimo evento</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="events-toolbar">
-          <button type="button" className="action-btn action-clear" onClick={goBack}>
+              <button type="button" className="action-btn action-clear" onClick={goBack}>
             Volver al listado
           </button>
+            
+          </div>
         </section>
 
         <section className="content-card events-card">
